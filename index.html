@@ -2120,6 +2120,9 @@ const CIM_BASE = {
   escala: 1, espSecao: 1, titSize: 15, titCaixa: 'normal', titTrac: 0.5, trac: 1,
   moldura: 'simples', separador: 'linha', ouEstilo: 'ou', alinha: 'center', caixa: 'upper', descItalic: true,
   reguaTexto: 'Cardápio', subtitulo: '', rodape: '', contato: false, cw: 100, ch: 210, ouSize: 1,
+  contatoL1: 'Rua Bela Cintra, 2325 · Cerqueira César · São Paulo/SP',
+  contatoL2: '(11) 3086-2510 · @restauranteabelasintra',
+  contatoL3: '',
   cliImg: null, cliNome: '', cliX: 50, cliY: 88, cliTam: 22, cliOpac: 1, cliModo: 'solto', ouCor: '',
   wTit: 400, szSub: 1, wSub: 400, szReg: 1, wReg: 400, szSec: 1, wSec: 400,
   szIt: 1, wIt: 400, szDs: 1, wDs: 400, szTx: 1, wTx: 400, szRod: 1, wRod: 400,
@@ -2277,8 +2280,9 @@ function cimHtml(c, preview) {
   // um <link> para cada fonte: assim uma fonte com problema não derruba as outras
   const fontLink = gf.map(x => '<link href="https://fonts.googleapis.com/css2?family=' + x + '&display=swap" rel="stylesheet">').join('');
 
-  const comRodape = !!(g.rodape || g.contato);
-  const padB = g.margem + (comRodape ? (g.contato ? 15 : 8) * k : 0);
+  const nContato = g.contato ? cimLinhasContato(g).length : 0;
+  const comRodape = !!(g.rodape || nContato);
+  const padB = g.margem + (comRodape ? (8 + nContato * 3.5) * k : 0);
   // a moldura fica sempre DENTRO da margem, qualquer que seja o tamanho do papel
   const inset = Math.max(2, g.margem - 5 / k);
   const molduraCss = ({
@@ -2410,7 +2414,7 @@ ${sepCss}
   const logoHtml = g.logo === 'nenhum' ? '' :
     (logoMask ? '<div class="logo m"></div>' : '<img class="logo" src="' + cimLogo(g.logo) + '" alt="a bela Sintra">');
   const rodapeHtml = comRodape ? '<div class="rodape">' + (g.rodape ? '<b>' + cimEsc(g.rodape) + '</b>' : '') +
-    (g.contato ? '<small>Rua Bela Cintra, 2325 · Cerqueira César · São Paulo/SP</small><small>(11) 3086-2510 · @restauranteabelasintra</small>' : '') + '</div>' : '';
+    (g.contato ? cimLinhasContato(g).map(function (l) { return '<small>' + cimEsc(l) + '</small>'; }).join('') : '') + '</div>' : '';
   return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cardápio - ' + cimEsc(cimSemAst(c.titulo || '')) + '</title>' + fontLink +
     '<style>' + css + (preview ? 'body{margin:0}' : '@media screen{body{background:#e9e9e4;padding:70px 0 20px}.pagina{box-shadow:0 2px 14px rgba(0,0,0,.25)}.barra{position:fixed;top:0;left:0;right:0;background:#1e4028;padding:10px;display:flex;gap:8px;z-index:9}.barra button{flex:1;padding:12px;font-size:15px;font-weight:bold;border:0;border-radius:8px;background:#c9b47a;color:#1e2a1e;cursor:pointer}.barra button.s{background:#3e5c46;color:#fff}} @media print{.barra,#aviso-corte{display:none !important}}') +
     '</style></head><body>' +
@@ -2695,6 +2699,22 @@ function cimCor(rotulo, chave, valor) {
     ' oninput="cimCfgSet(\'' + chave + '\',this.value);cimModeloPersonalizado()"' +
     ' onchange="cimCorFechou(\'' + chave + '\',this.value)">' + hist + '</div>';
 }
+// as linhas de contato do rodapé: o que o usuario digitou, sem as vazias
+function cimLinhasContato(g) {
+  return [g.contatoL1, g.contatoL2, g.contatoL3]
+    .map(function (l) { return String(l == null ? '' : l).trim(); })
+    .filter(function (l) { return l !== ''; });
+}
+function cimContatoPadrao() {
+  cimCfgSet('contatoL1', CIM_BASE.contatoL1);
+  cimCfgSet('contatoL2', CIM_BASE.contatoL2);
+  cimCfgSet('contatoL3', '');
+  cimRenderEditor();
+}
+function cimContatoLimpar() {
+  cimCfgSet('contatoL1', ''); cimCfgSet('contatoL2', ''); cimCfgSet('contatoL3', '');
+  cimRenderEditor();
+}
 function cimTexto(rotulo, chave, valor, ph) {
   return '<div class="cim-ctl"><label>' + rotulo + '</label><input type="text" value="' + cimEsc(valor) + '" placeholder="' + cimEsc(ph || '') + '" oninput="cimCfgSet(\'' + chave + '\',this.value)"></div>';
 }
@@ -2892,7 +2912,16 @@ function cimPainel() {
     cimTexto('Faixa sob o logo', 'reguaTexto', g.reguaTexto, 'Ex: Cardápio (vazio = sem faixa)') +
     cimTexto('Linha sob o título', 'subtitulo', g.subtitulo, 'Ex: 3 de dezembro de 2026') +
     cimTexto('Frase no rodapé', 'rodape', g.rodape, 'Ex: Bom apetite!') +
-    '<div class="cim-ctl"><label>Contato da casa no rodapé</label><select onchange="cimCfgSet(\'contato\',this.value===\'true\')"><option value="false"' + (!g.contato ? ' selected' : '') + '>Não mostrar</option><option value="true"' + (g.contato ? ' selected' : '') + '>Endereço, telefone e Instagram</option></select></div></div>';
+    '<div class="cim-ctl"><label>Contato da casa no rodapé</label><select onchange="cimCfgSet(\'contato\',this.value===\'true\');cimRenderEditor()"><option value="false"' + (!g.contato ? ' selected' : '') + '>Não mostrar</option><option value="true"' + (g.contato ? ' selected' : '') + '>Mostrar (eu escrevo abaixo)</option></select></div>' +
+    (g.contato ?
+      cimTexto('1ª linha do contato', 'contatoL1', g.contatoL1, 'Ex: Rua Bela Cintra, 2325 · São Paulo/SP') +
+      cimTexto('2ª linha do contato', 'contatoL2', g.contatoL2, 'Ex: (11) 0000-0000 · @restauranteabelasintra') +
+      cimTexto('3ª linha (opcional)', 'contatoL3', g.contatoL3, 'Deixe vazio se não quiser') +
+      '<div class="cim-ctl" style="flex-direction:row;gap:8px;align-items:center;flex-wrap:wrap">' +
+      '<button class="cim-chip" onclick="cimContatoPadrao()">Voltar ao contato da casa</button>' +
+      '<button class="cim-chip" onclick="cimContatoLimpar()">Limpar as três linhas</button></div>' +
+      '<div class="dica">O que você digitar aqui sai exatamente assim no pé da folha e fica salvo neste cardápio. Linha vazia não aparece.</div>'
+    : '') + '</div>';
 }
 function cimTamanho(v) { _cim.tamanho = v; cimRenderEditor(); }
 function cimRenderEditor() {
@@ -2940,7 +2969,8 @@ function cimModeloPersonalizado() { /* mantém o nome do modelo base; só as cor
 function cimAplicarModelo(id) {
   const a = _cim.config;
   // o modelo troca cores, letras e moldura; o que é SEU conteúdo continua igual
-  const manter = { subtitulo: a.subtitulo, rodape: a.rodape, contato: a.contato, reguaTexto: a.reguaTexto, cw: a.cw, ch: a.ch };
+  const manter = { subtitulo: a.subtitulo, rodape: a.rodape, contato: a.contato, reguaTexto: a.reguaTexto, cw: a.cw, ch: a.ch,
+    contatoL1: a.contatoL1, contatoL2: a.contatoL2, contatoL3: a.contatoL3 };
   _cim.config = Object.assign(cimPreset(id), manter);
   cimRenderEditor();
 }
