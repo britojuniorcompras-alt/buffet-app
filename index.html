@@ -1914,7 +1914,7 @@ function buildOrcText(id) {
     txt += `• ${i.nome_prato} x${i.quantidade} — ${fmtEUR(i.subtotal)}\n`;
   });
   txt += `\n*Preço Final: ${fmtEUR(precoFinal)}*\n`;
-  txt += `Valor/pax: ${fmtEUR(pax)}\n`;
+  // o valor por pessoa é conta interna: não vai no que o cliente recebe
   txt += `Sinal (${o.sinal_percent||0}%): ${fmtEUR(sinalEur)}\n`;
   txt += `\n*Condições:*\n${condicoesDoOrcamento(o)}\n`;
   return txt;
@@ -3182,6 +3182,7 @@ h1 { font-size: 25px; font-weight: normal; text-align: center; color: #1e4028; l
 .valores div span { display: block; font-size: 9.5px; letter-spacing: 2px; text-transform: uppercase; color: #8a7a4a; margin-bottom: 4px; }
 .valores .tot b { font-size: 25px; color: #1e4028; font-weight: normal; }
 .valores .pp { text-align: right; }
+.valores.so-total { justify-content: center; text-align: center; }
 .texto { margin: 18px 6px 4px; font-size: 15.5px; line-height: 1.55; color: #1a2e1e; }
 .texto .l { margin: 0; }
 .texto .l b { font-weight: normal; color: #7a5c0a; letter-spacing: .4px; }
@@ -3251,9 +3252,8 @@ h1 { font-size: 25px; font-weight: normal; text-align: center; color: #1e4028; l
   </div>
   ${cardapio ? `<div class="regua"><span></span><b>Cardápio</b><span></span></div><div class="cardapio">${cardapio}</div>` : ''}
   ${equipeHtml}
-  <div class="valores">
-    <div class="tot"><span>Valor</span><b>${fmtEUR(precoFinal)}</b></div>
-    ${pax > 0 ? `<div class="pp"><span>Por convidado</span><b>${fmtEUR(pax)}</b></div>` : ''}
+  <div class="valores so-total">
+    <div class="tot"><span>Valor do evento</span><b>${fmtEUR(precoFinal)}</b></div>
   </div>
   ${`<div class="cond"><b>Condições</b>${condicoesDoOrcamento(o).split('\n').filter(l => l.trim()).map(l => `<p>${esc(l.trim())}</p>`).join('')}</div>`}`}
   <div class="rodape">
